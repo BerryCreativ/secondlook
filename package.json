@@ -1,0 +1,10 @@
+{
+  "name": "secondlook",
+  "scripts": {
+    "build": "./gradlew assembleRelease",
+    "test": "./gradlew testDebugUnitTest"
+  },
+  "description": "Secondlook: native Android Seeker app that checks Solana tokens with CoinGecko data before you buy. By Berry Creative LLC.",
+  "private": true,
+  "version": "1.0.0"
+}
