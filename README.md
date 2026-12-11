@@ -94,7 +94,7 @@ Secondlook is a new project, started on Dec 11, 2026, inside the Long Tail build
 
 ## Demo
 
-Video (under 3 minutes): VIDEO_URL
+Video (under 3 minutes): https://youtu.be/TAu8TjOEPSU
 
 ## License
 
