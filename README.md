@@ -14,7 +14,7 @@ Tokens shown in screenshots and the demo are example data, not endorsements.
 
 ## Install
 
-1. Download `secondlook-1.0.0.apk` from the [latest release](https://github.com/BerryCreativ/secondlook/releases/latest).
+1. Download `secondlook-1.0.1.apk` from the [latest release](https://github.com/BerryCreativ/secondlook/releases/latest).
 2. Install it on a Seeker, any Android 8.0+ phone, or an emulator with the [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) installed.
 3. Open Secondlook and tap BONK, JUP or WIF, or share any Solana token link into the app.
 
@@ -38,7 +38,7 @@ Tokens shown in screenshots and the demo are example data, not endorsements.
 | GeckoTerminal score | | under 30 | |
 | Holders | | under 500 | |
 
-Missing data is shown as "not reported" and never counted as safe. "No red flags in this data" is the best result. Secondlook does not call any token safe.
+Missing data is shown as "not reported" and never counted as safe. If any signal is missing, the best result reads "No red flags in the reported data; N signals not reported". Only a token with every signal reported can read "No red flags in this data". Secondlook does not call any token safe.
 
 ## How CoinGecko API is used
 
@@ -67,7 +67,7 @@ Attribution: "Data provided by CoinGecko" with a link to [coingecko.com/en/api](
 ```bash
 # JDK 17+ and an Android SDK with platform android-37
 echo "sdk.dir=$ANDROID_HOME" > local.properties
-./gradlew testDebugUnitTest   # 11 unit tests: parser on a real CoinGecko response, verdict rules, address parsing, alert rules
+./gradlew testDebugUnitTest   # 14 unit tests: parser on a real CoinGecko response, verdict rules, address parsing, alert rules
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
 ```
 

@@ -139,13 +139,13 @@ fun CheckScreen(vm: MainViewModel, host: ComponentActivity, s: CheckState, walle
             }) { Text("Scan QR") }
             OutlinedButton(onClick = {
                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()?.let { input = it; vm.checkInput(it) }
+                cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()?.let { input = it; vm.checkInput(it) }
             }) { Text("Paste") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Try:", style = MaterialTheme.typography.labelMedium)
             listOf("BONK" to "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", "JUP" to "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "WIF" to "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm").forEach { (sym, mint) ->
-                AssistChip(onClick = { input = mint; vm.checkAddress(mint) }, label = { Text(sym) })
+                AssistChip(onClick = { input = mint; vm.checkAddress(mint) }, enabled = !s.loading, label = { Text(sym) })
             }
         }
         if (s.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -288,7 +288,15 @@ fun AlertsScreen(vm: MainViewModel, items: List<com.berrycreative.secondlook.dat
                 }
             }
         }
-        if (items.isNotEmpty()) Button(onClick = { vm.runAlertsNow() }) { Text("Check alerts now") }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var alertNote by remember { mutableStateOf<String?>(null) }
+        if (items.isNotEmpty()) Button(onClick = {
+            val denied = Build.VERSION.SDK_INT >= 33 &&
+                androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            alertNote = if (denied) "Notifications are turned off for Secondlook, so an alert can't be shown. Turn them on in your phone's app settings." else "Checked. You'll get a notification only if a limit was crossed."
+            vm.runAlertsNow()
+        }) { Text("Check alerts now") }
+        alertNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Attribution()
     }
 }

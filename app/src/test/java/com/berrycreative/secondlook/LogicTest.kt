@@ -89,6 +89,23 @@ class LogicTest {
         assertEquals("\$1.50", com.berrycreative.secondlook.data.Fmt.price(1.5))
     }
 
+    @Test fun everyMissingSignalIsShownAsNotReported() {
+        val v = VerdictEngine.evaluate(base().copy(oldestPoolCreatedAt = null, buys24h = null, sells24h = null, gtScore = null, holders = null))
+        val titles = v.flags.filter { it.level == Level.UNKNOWN }.map { it.title }.toSet()
+        assertEquals(setOf("Market age not reported", "Sell pressure not reported", "Trust score not reported", "Holder count not reported"), titles)
+        assertEquals(Level.GREEN, v.level)
+        assertEquals("No red flags in the reported data; 4 signals not reported", v.headline)
+    }
+
+    @Test fun fewTradesAreNotJudgedAndCountAsNotReported() {
+        val v = VerdictEngine.evaluate(base().copy(buys24h = 2, sells24h = 5))
+        assertEquals("No red flags in the reported data; 1 signal not reported", v.headline)
+    }
+
+    @Test fun fullyReportedCleanTokenKeepsTheCleanHeadline() {
+        assertEquals("No red flags in this data", VerdictEngine.evaluate(base()).headline)
+    }
+
     @Test fun parsesTokenAccounts() {
         val body = """{"result":{"value":[{"account":{"data":{"parsed":{"info":{"mint":"$bonk","tokenAmount":{"uiAmountString":"1500.5"}}}}}},{"account":{"data":{"parsed":{"info":{"mint":"JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN","tokenAmount":{"uiAmountString":"0"}}}}}}]}}"""
         val m = Parse2.tokenAccounts(body)

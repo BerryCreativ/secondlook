@@ -40,7 +40,9 @@ object VerdictEngine {
         }
 
         val created = r.oldestPoolCreatedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
-        if (created != null) {
+        if (created == null) {
+            flags += Flag(Level.UNKNOWN, "Market age not reported", "No pool creation date was found for this token.")
+        } else {
             val age = Duration.between(created, now)
             when {
                 age.toHours() < 24 -> flags += Flag(Level.RED, "Brand-new market", "Its oldest top pool is only ${Fmt.age(age)} old.")
@@ -50,13 +52,22 @@ object VerdictEngine {
         }
 
         val b = r.buys24h; val s = r.sells24h
-        if (b != null && s != null && b + s >= 20) {
+        if (b == null || s == null) {
+            flags += Flag(Level.UNKNOWN, "Sell pressure not reported", "No 24h buy and sell counts for its top pool.")
+        } else if (b + s < 20) {
+            flags += Flag(Level.UNKNOWN, "Sell pressure not reported", "Only ${b + s} trades in the last 24h, too few to judge.")
+        } else {
             val sellShare = s * 100.0 / (b + s)
             if (sellShare >= 65) flags += Flag(Level.AMBER, "Heavy selling today", "${Fmt.pct(sellShare)} of the last 24h trades in its top pool were sells ($s sells, $b buys).")
         }
 
-        r.gtScore?.let { if (it < 30) flags += Flag(Level.AMBER, "Low trust score", "GeckoTerminal score is ${"%.0f".format(it)} out of 100.") }
-        r.holders?.let { if (it < 500) flags += Flag(Level.AMBER, "Very few holders", "Only $it wallets hold it.") }
+        val gt = r.gtScore
+        if (gt == null) flags += Flag(Level.UNKNOWN, "Trust score not reported", "GeckoTerminal has no trust score for this token.")
+        else if (gt < 30) flags += Flag(Level.AMBER, "Low trust score", "GeckoTerminal score is ${"%.0f".format(gt)} out of 100.")
+
+        val holders = r.holders
+        if (holders == null) flags += Flag(Level.UNKNOWN, "Holder count not reported", "CoinGecko has no holder count for this token.")
+        else if (holders < 500) flags += Flag(Level.AMBER, "Very few holders", "Only $holders wallets hold it.")
 
         val level = when {
             flags.any { it.level == Level.RED } -> Level.RED
@@ -64,10 +75,12 @@ object VerdictEngine {
             flags.all { it.level == Level.UNKNOWN } -> Level.UNKNOWN
             else -> Level.GREEN
         }
+        val missing = flags.count { it.level == Level.UNKNOWN }
         val headline = when (level) {
             Level.RED -> "High risk: read the red flags before you buy"
             Level.AMBER -> "Be careful: some warning signs"
-            Level.GREEN -> "No red flags in this data"
+            Level.GREEN -> if (missing == 0) "No red flags in this data"
+                else "No red flags in the reported data; $missing signal${if (missing == 1) "" else "s"} not reported"
             Level.UNKNOWN -> "Not enough data to judge"
         }
         val order = listOf(Level.RED, Level.AMBER, Level.UNKNOWN, Level.GREEN)

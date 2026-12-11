@@ -36,7 +36,7 @@ object Http {
                 conn.outputStream.use { it.write(json.toByteArray()) }
             }
             val code = conn.responseCode
-            if (code == 429) throw HttpException(code, "CoinGecko rate limit reached. Wait a minute and try again.")
+            if (code == 429) throw HttpException(code, "Rate limit reached on ${URL(url).host}. Wait a minute and try again.")
             if (code !in 200..299) throw HttpException(code, "Request failed (HTTP $code)")
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {

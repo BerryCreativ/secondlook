@@ -3,7 +3,6 @@ package com.berrycreative.secondlook
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.berrycreative.secondlook.data.AddressInput
 import com.berrycreative.secondlook.data.CoinGecko
@@ -22,7 +21,9 @@ import com.solanamobile.seekerconnect.SeekerConnectException
 import com.solanamobile.seekerconnect.android.MwaSeekerLink
 import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCache
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -87,17 +88,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun checkInput(raw: String) {
         val addr = AddressInput.extract(raw)
         if (addr == null) {
+            checkJob?.cancel()
+            _wallet.update { it.copy(signedNote = null) }
             _check.value = CheckState(error = "That doesn't look like a Solana token address.")
             return
         }
         checkAddress(addr)
     }
 
-    fun checkAddress(address: String) = viewModelScope.launch {
+    private var checkJob: Job? = null
+
+    fun checkAddress(address: String) {
+        // A newer check replaces the one in flight, so a slow old answer can never overwrite it.
+        checkJob?.cancel()
+        _wallet.update { it.copy(signedNote = null) }
+        checkJob = viewModelScope.launch { runCheck(address) }
+    }
+
+    private suspend fun runCheck(address: String) {
         _check.value = CheckState(loading = true)
         try {
             val r = withContext(Dispatchers.IO) { CoinGecko.tokenReport(address) }
             _check.value = CheckState(report = r, verdict = VerdictEngine.evaluate(r, Instant.now()), watched = watchlist.contains(address))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             val msg = if (e is java.io.FileNotFoundException || (e.message ?: "").contains("404")) "CoinGecko has no Solana market data for this address." else e.message ?: "Check failed"
             _check.value = CheckState(error = msg)
@@ -118,7 +132,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun runAlertsNow() = AlertWorker.runNow(getApplication())
 
     // ---- Wallet (Seeker Connect / Mobile Wallet Adapter) ----
-    fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
+    fun connect(host: ComponentActivity) = viewModelScope.launch {
         walletAction { seekerConnect.connect(host); null }
     }
 
@@ -141,7 +155,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Signs a short, human-readable note about the last check with the connected wallet. No transaction, no funds. */
-    fun signCheckNote(host: ComponentActivity) = host.lifecycleScope.launch {
+    fun signCheckNote(host: ComponentActivity) = viewModelScope.launch {
         val r = _check.value.report
         val v = _check.value.verdict
         walletAction {

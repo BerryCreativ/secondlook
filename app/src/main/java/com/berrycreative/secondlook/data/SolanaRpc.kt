@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** Read-only Solana mainnet RPC calls: SOL balance and SPL token balances of the connected wallet. */
 object SolanaRpc {
-    /** Public mainnet endpoints, tried in order. */
+    /** Public mainnet endpoint. Kept as a list so a fallback can be added later; they are tried in order. */
     val URLS = listOf("https://api.mainnet-beta.solana.com")
     private const val TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
     private const val TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
